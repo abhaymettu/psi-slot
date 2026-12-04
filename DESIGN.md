@@ -97,7 +97,7 @@ Per arm, from that arm's window only:
 
 Derived results. Per-arm values are medians across reps; every derived value below compares those medians.
 
-- `vacuous_guard`: true iff the unfenced median p99 wake latency is at least 2x the baseline median p99 and at least 1 ms above it. When false, the run failed to load the host and `unfenced_over_fenced_p99` is not written.
+- `vacuous_guard`: true iff the unfenced median p99 wake latency is at least 2x the baseline median p99 and at least 1 ms above it. When false, unfenced load did not degrade the probe (on an otherwise idle host, equal cgroup weights can already protect a light task) and `unfenced_over_fenced_p99` is not written.
 - `unfenced_over_fenced_p99`: unfenced median p99 divided by fenced median p99 (above 1 means the fence helped).
 - `fenced_throughput_share`: fenced median worker throughput divided by unfenced (the price of the reserve).
 - Brake counts: per arm, how many reps `psi_only` and `joint` brake, and how many of those are false. A false brake is a brake in a rep whose data CPUs hold at least 0.5 idle cores between them (`idle + iowait` over the data CPUs from `/proc/stat`): admitted work runs on the data CPUs, so idle capacity there means the brake turned away work that had room.

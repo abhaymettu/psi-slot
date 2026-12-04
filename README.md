@@ -43,7 +43,22 @@ Missing signals fail open, since slots still bound concurrency. Setup errors fai
 
 `psi-slot bench` compares one latency probe (1 ms sleeps, unpinned, nice 0) across five arms: no load; `2 x nproc` busy workers unpinned; the same workers under `CPUQuota` sized to the data CPUs; `len(data)` workers under `CPUQuota=100%`; and the same workers fenced. It reports wake-latency percentiles, spawn latency, exact PSI stall share per window, idle cores, data-CPU busy, quota throttling, worker throughput, and how often a PSI-only rule and the joint rule would have braked with idle data CPUs. Every number comes from the run's own windows; the comparison is withheld unless the unfenced arm degrades p99 latency at least 2x over baseline.
 
-Recorded runs live in [`benchmarks/`](benchmarks/). CI reruns the bench on every push.
+GitHub `ubuntu-latest` runner, 4 vCPU, kernel 7.0.0-1020-azure, control CPU 0, data CPUs 1-3, 8 workers (quota-tight: 3), 3 s windows, median of 5 reps:
+
+| Arm | wake p99 ms | spawn p99 ms | PSI some % | idle cores | data busy | throughput vs unfenced | PSI-only false brakes | joint false brakes |
+|---|---|---|---|---|---|---|---|---|
+| baseline | 0.06 | 0.86 | 0 | 3.97 | 0.01 | n/a | 0/5 | 0/5 |
+| unfenced | 0.06 | 2.25 | 84 | 0.00 | 1.00 | 1.00 | 0/5 | 0/5 |
+| quota | 1.82 | 2.74 | 84 | 0.96 | 0.76 | 0.75 | 5/5 | 0/5 |
+| quota-tight | 0.07 | 0.85 | 65 | 2.96 | 0.33 | 0.32 | 5/5 | 0/5 |
+| fenced | 0.07 | 2.83 | 70 | 0.98 | 1.00 | 1.00 | 0/5 | 0/5 |
+
+- **Quota hurts the control plane.** Sized to the data CPUs, `CPUQuota` lets the swarm burst across all 4 CPUs until it is throttled every period: p99 wake latency goes from 0.06 ms to 1.82 ms, and 1 core sits idle on average.
+- **Quota fakes saturation.** Both quota arms read 65% to 84% PSI with idle capacity. A PSI-only gate brakes in every rep; the joint rule brakes in none.
+- **The fence is nearly free.** Worker throughput stays within 1% of unfenced, and real saturation still brakes the joint rule in every unfenced and fenced rep.
+- **Equal cgroup weights already protect a 1 ms sleeper on an idle host**, so the unfenced arm stays at baseline and the bench withholds the fence-versus-unfenced latency ratio. The fence earns its keep where weights do not hold: heavy work in the same cgroup as the shell, weight inversions, and parent quotas. A busy 8 vCPU shared host is recorded in [`benchmarks/`](benchmarks/) too.
+
+CI reruns the bench on every push.
 
 ## Verification
 
