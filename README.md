@@ -55,7 +55,8 @@ GitHub `ubuntu-latest` runner, 4 vCPU, kernel 7.0.0-1020-azure, control CPU 0, d
 
 - **Quota hurts the control plane.** Sized to the data CPUs, `CPUQuota` lets the swarm burst across all 4 CPUs until it is throttled every period: p99 wake latency goes from 0.06 ms to 1.82 ms, and 1 core sits idle on average.
 - **Quota fakes saturation.** Both quota arms read 65% to 84% PSI with idle capacity. A PSI-only gate brakes in every rep; the joint rule brakes in none.
-- **The fence is nearly free.** Worker throughput stays within 1% of unfenced, and real saturation still brakes the joint rule in every unfenced and fenced rep.
+- **What the fence costs depends on the machine.** On this runner the fenced swarm kept 0.998 of unfenced throughput, a historical result from December 4. On two clean 4 vCPU machines on December 22 it kept 0.725 and 0.704, and the unpinned probe's p99 fell 16.16x and 2.27x. Plan for losing about the share of cores you reserve. [Per-arm tables](benchmarks/results-linux-4cpu-clean-20261222.md).
+- **Real saturation still brakes the joint rule** in every unfenced and fenced rep.
 - **Equal cgroup weights already protect a 1 ms sleeper on an idle host**, so the unfenced arm stays at baseline and the bench withholds the fence-versus-unfenced latency ratio. The fence earns its keep where weights do not hold: heavy work in the same cgroup as the shell, weight inversions, and parent quotas. A busy 8 vCPU shared host is recorded in [`benchmarks/`](benchmarks/) too.
 
 CI reruns the bench on every push.
